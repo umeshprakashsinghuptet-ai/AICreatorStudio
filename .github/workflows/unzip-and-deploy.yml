@@ -1,0 +1,58 @@
+name: UPS INFINITY ZIP Extract and Deploy
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  extract-and-deploy:
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v6
+
+      - name: Extract UPS INFINITY ZIP
+        run: |
+          ZIP_FILE="UPS_INFINITY_GSN_SOIC_V1000_FINAL_RELEASE.zip"
+
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "ERROR: ZIP file not found: $ZIP_FILE"
+            echo "Available ZIP files:"
+            find . -maxdepth 2 -type f -iname "*.zip"
+            exit 1
+          fi
+
+          mkdir -p _site
+          unzip -o "$ZIP_FILE" -d _site
+
+          if [ ! -f "_site/index.html" ]; then
+            echo "ERROR: index.html not found in ZIP root."
+            find _site -maxdepth 3 -type f
+            exit 1
+          fi
+
+          touch _site/.nojekyll
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Extracted Website
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+      - name: Deploy Website
+        id: deployment
+        uses: actions/deploy-pages@v4
